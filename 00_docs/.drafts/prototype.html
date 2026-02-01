@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FamilyHub Full Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body { font-family: -apple-system, "Helvetica Neue", sans-serif; -webkit-tap-highlight-color: transparent; }
+        .tab-content { display: none; height: calc(100vh - 145px); overflow-y: auto; padding-bottom: 120px; scroll-behavior: smooth; }
+        .active-tab { display: block; }
+        .nav-active { color: #2563eb; }
+        
+        /* SCR-01 カレンダー */
+        .calendar-grid div { height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: start; padding-top: 4px; border-radius: 12px; position: relative; font-size: 13px; }
+        .dot-container { display: flex; gap: 2px; margin-top: 2px; }
+        .dot { width: 4px; height: 4px; border-radius: 50%; }
+        .dot-todo { background-color: #3b82f6; }
+        .dot-event { background-color: #10b981; }
+        .dot-shop { background-color: #f59e0b; }
+        .today { border: 2px solid #2563eb; font-weight: bold; }
+
+        /* SCR-03 スライドイン */
+        #form-overlay { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); transform: translateY(100%); }
+        #form-overlay.open { transform: translateY(0); }
+
+        .bg-blur { backdrop-filter: blur(15px); background-color: rgba(255, 255, 255, 0.85); }
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    </style>
+</head>
+<body class="bg-gray-50 overflow-hidden text-gray-800">
+
+    <div id="scr-09" class="fixed inset-0 z-[100] bg-white flex flex-col items-center p-8 transition-opacity duration-500">
+        <div class="flex-1 flex flex-col items-center justify-center text-center">
+            <div class="w-24 h-24 bg-blue-600 rounded-[32px] flex items-center justify-center mb-8 shadow-xl rotate-3">
+                <i class="bi bi-cat-fill text-5xl text-white"></i>
+            </div>
+            <h1 class="text-3xl font-black mb-4 tracking-tight">FamilyHub</h1>
+            <p class="text-gray-500 text-sm leading-relaxed mb-12">
+                共働き夫婦のための<br>最小入力スケジュール共有アプリ
+            </p>
+            <div class="space-y-4 w-full max-w-xs">
+                <button onclick="closeStartup()" class="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold shadow-lg">
+                    ゲストとして利用開始
+                </button>
+                <p class="text-[10px] text-gray-400 font-medium uppercase tracking-widest">Development Mode Active</p>
+            </div>
+        </div>
+    </div>
+
+    <header class="bg-white/80 backdrop-blur-md border-b p-4 flex justify-between items-center sticky top-0 z-40">
+        <div>
+            <h1 id="view-title" class="text-xl font-bold">2026年 2月</h1>
+            <div class="flex items-center gap-2">
+                <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
+                <span class="text-[10px] text-gray-400 font-bold uppercase">Guest-Family</span>
+            </div>
+        </div>
+        <button onclick="showTab('scr-05', '設定', this)" class="w-10 h-10 rounded-full border-2 border-white shadow-sm overflow-hidden">
+            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" alt="user">
+        </button>
+    </header>
+
+    <main class="p-4">
+        
+        <section id="scr-01" class="tab-content active-tab">
+            <div class="bg-white rounded-[32px] shadow-sm p-5 mb-6 border border-gray-100">
+                <div class="grid grid-cols-7 gap-1 text-[10px] font-black text-center text-gray-300 mb-4 tracking-tighter">
+                    <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
+                </div>
+                <div class="calendar-grid grid grid-cols-7 gap-2">
+                    <div class="text-red-300">1</div>
+                    <div class="today" onclick="showDailyEvents()">2
+                        <div class="dot-container"><span class="dot dot-todo"></span><span class="dot dot-event"></span></div>
+                    </div>
+                    <div onclick="showDailyEvents()">3<div class="dot-container"><span class="dot dot-shop"></span></div></div>
+                    <div>4</div><div>5</div><div>6</div><div class="text-blue-300">7</div>
+                    <div class="text-red-300">8</div><div>9</div><div class="bg-blue-50">10<div class="dot-container"><span class="dot dot-todo"></span></div></div>
+                </div>
+            </div>
+
+            <div id="scr-02" class="space-y-3">
+                <h3 class="text-[11px] font-bold text-gray-400 px-2 uppercase tracking-widest">2月2日の予定</h3>
+                <div onclick="openForm('edit', '保育園お迎え', '予定')" class="bg-white p-4 rounded-[24px] shadow-sm border-l-[6px] border-green-500 flex items-center gap-4">
+                    <div class="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center text-green-600"><i class="bi bi-calendar-check"></i></div>
+                    <div class="flex-1"><p class="text-sm font-bold">保育園お迎え</p><p class="text-[10px] text-gray-400">18:30 - 19:00</p></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="scr-07" class="tab-content">
+            <h2 class="text-xs font-bold text-gray-400 mb-4 px-2 tracking-widest uppercase">未完了</h2>
+            <div class="space-y-3">
+                <div class="bg-white p-4 rounded-[24px] flex items-center gap-4 shadow-sm">
+                    <input type="checkbox" class="w-6 h-6 rounded-full border-gray-200 text-blue-600 focus:ring-0">
+                    <div class="flex-1" onclick="openForm('edit', 'クリーニング', 'Todo')">
+                        <p class="text-sm font-bold">クリーニング出す</p>
+                        <p class="text-[10px] text-blue-500 font-bold">2月10日</p>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-[24px] flex items-center gap-4 shadow-sm opacity-60">
+                    <input type="checkbox" class="w-6 h-6 rounded-full border-gray-200">
+                    <div class="flex-1"><p class="text-sm font-bold text-gray-400 italic">期限なしのタスク例</p></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="scr-04" class="tab-content">
+            <div class="space-y-3">
+                <div class="bg-white p-5 rounded-[24px] flex items-center gap-4 shadow-sm border border-gray-100">
+                    <input type="checkbox" onchange="silentUpdate(this)" class="w-6 h-6 rounded-full border-gray-200 text-orange-500 focus:ring-0">
+                    <div class="flex-1"><p class="text-sm font-bold">たまご (10個入)</p><span class="text-[9px] bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full">食品</span></div>
+                </div>
+                <details class="mt-8 text-gray-400">
+                    <summary class="text-xs font-bold px-2 list-none flex items-center gap-2 cursor-pointer"><i class="bi bi-chevron-down"></i> 完了済みを表示</summary>
+                    <div class="mt-4 space-y-2 opacity-50 px-2 text-sm italic">完了したアイテムがここに並びます</div>
+                </details>
+            </div>
+        </section>
+
+        <section id="scr-06" class="tab-content">
+            <div id="bbs-container" class="space-y-4">
+                <div class="flex justify-center">
+                    <div class="bg-white px-4 py-2 rounded-full text-[10px] text-gray-500 shadow-sm border border-gray-100 flex items-center gap-2">
+                        <i class="bi bi-info-circle-fill text-blue-500"></i>
+                        <span>夫が「保育園お迎え」を追加しました</span>
+                        <button onclick="openForm('edit', '保育園お迎え', '予定', true)" class="text-blue-600 font-bold underline">詳細</button>
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-[10px] font-bold">夫</div>
+                    <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm max-w-[75%] border border-gray-100 text-sm">今日の迎え、了解！</div>
+                </div>
+            </div>
+            <div class="fixed bottom-[88px] left-0 right-0 p-3 bg-white border-t flex gap-2 z-40">
+                <input type="text" placeholder="メッセージを入力..." class="flex-1 bg-gray-100 border-none rounded-full px-4 py-2 text-sm focus:ring-1 focus:ring-blue-500">
+                <button class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center"><i class="bi bi-send-fill"></i></button>
+            </div>
+        </section>
+
+        <section id="scr-05" class="tab-content">
+            <div class="bg-white rounded-[24px] shadow-sm border border-gray-100 overflow-hidden mb-6">
+                <button onclick="showTab('scr-08', '家族への招待', this)" class="w-full p-5 text-left flex items-center justify-between hover:bg-gray-50 border-b">
+                    <div class="flex items-center gap-4"><i class="bi bi-person-plus text-blue-500"></i><span class="text-sm font-bold">家族を招待する</span></div>
+                    <i class="bi bi-chevron-right text-gray-300"></i>
+                </button>
+                <button class="w-full p-5 text-left flex items-center gap-4 border-b"><i class="bi bi-bell text-gray-400"></i><span class="text-sm">通知設定</span></button>
+                <button onclick="confirmDelete()" class="w-full p-5 text-left flex items-center gap-4 text-red-500"><i class="bi bi-trash3"></i><span class="text-sm">ユーザー削除</span></button>
+            </div>
+        </section>
+
+        <section id="scr-08" class="tab-content text-center">
+            <div class="bg-white p-8 rounded-[32px] shadow-sm inline-block w-full">
+                <p class="text-xs text-gray-400 font-bold mb-4 uppercase tracking-tighter">あなたの家族招待コード</p>
+                <div class="text-4xl font-black text-blue-600 tracking-widest mb-8" id="invite-code">FH-8823</div>
+                <div class="flex gap-2">
+                    <button onclick="copyCode()" class="flex-1 py-4 bg-gray-100 rounded-2xl font-bold text-sm">コピー</button>
+                    <button onclick="shareCode()" class="flex-1 py-4 bg-blue-600 text-white rounded-2xl font-bold text-sm">LINEで送る</button>
+                </div>
+                <p class="mt-6 text-[10px] text-gray-400">※有効期限: 2026/02/02 17:45 (24時間有効)</p>
+                <button onclick="generateNewCode()" class="mt-4 text-xs text-blue-500 underline">新しいコードを発行</button>
+            </div>
+        </section>
+
+    </main>
+
+    <button id="fab" onclick="openForm('new')" class="fixed bottom-24 right-6 w-16 h-16 bg-blue-600 text-white rounded-full shadow-2xl flex items-center justify-center text-3xl z-40 active:scale-90 transition-transform">
+        <i class="bi bi-plus-lg"></i>
+    </button>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-blur border-t flex justify-around p-2 pb-8 text-[9px] font-bold z-30 safe-bottom">
+        <button onclick="showTab('scr-01', '2026年 2月', this)" class="flex flex-col items-center gap-1 nav-active flex-1">
+            <i class="bi bi-calendar-week-fill text-xl"></i><span>カレンダー</span>
+        </button>
+        <button onclick="showTab('scr-07', 'ToDo一覧', this)" class="flex flex-col items-center gap-1 text-gray-400 flex-1">
+            <i class="bi bi-check-circle-fill text-xl"></i><span>ToDo</span>
+        </button>
+        <button onclick="showTab('scr-04', '買い物リスト', this)" class="flex flex-col items-center gap-1 text-gray-400 flex-1">
+            <i class="bi bi-cart-fill text-xl"></i><span>買い物</span>
+        </button>
+        <button onclick="showTab('scr-06', '家族掲示板', this)" class="flex flex-col items-center gap-1 text-gray-400 flex-1 relative">
+            <i class="bi bi-chat-dots-fill text-xl"></i><span>掲示板</span>
+            <span class="absolute top-0 right-4 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+        </button>
+    </nav>
+
+    <div id="form-overlay" class="fixed inset-0 z-50 pointer-events-none">
+        <div class="absolute inset-0 bg-black/40 pointer-events-auto backdrop-blur-sm" onclick="closeForm()"></div>
+        <div class="absolute bottom-0 left-0 right-0 bg-white rounded-t-[40px] p-8 pointer-events-auto shadow-2xl">
+            <div class="w-12 h-1 bg-gray-200 rounded-full mx-auto mb-8"></div>
+            
+            <div class="flex gap-2 mb-6 p-1 bg-gray-100 rounded-2xl">
+                <button onclick="setType('予定')" id="type-event" class="flex-1 py-2 text-xs font-bold rounded-xl bg-white shadow-sm text-blue-600">予定</button>
+                <button onclick="setType('Todo')" id="type-todo" class="flex-1 py-2 text-xs font-bold text-gray-400">Todo</button>
+                <button onclick="setType('買い物')" id="type-shop" class="flex-1 py-2 text-xs font-bold text-gray-400">買い物</button>
+            </div>
+
+            <input type="text" id="form-title" placeholder="なにをする？" class="w-full text-2xl font-black border-none focus:ring-0 mb-6 placeholder:text-gray-200">
+            
+            <div id="time-fields" class="space-y-6 mb-8 transition-all">
+                <div class="flex items-center gap-4 text-gray-500 font-bold">
+                    <i class="bi bi-clock"></i>
+                    <div class="flex items-center gap-2 text-sm">
+                        <input type="time" value="18:30" class="border-none p-0 focus:ring-0"> <span>→</span> <input type="time" value="19:00" class="border-none p-0 focus:ring-0">
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="saveEvent()" class="w-full py-4 bg-blue-600 text-white rounded-[24px] font-black shadow-xl shadow-blue-100">保存する</button>
+        </div>
+    </div>
+
+    <script>
+        let fromBBS = false;
+        let bbsScrollPos = 0;
+
+        function closeStartup() {
+            document.getElementById('scr-09').style.opacity = '0';
+            setTimeout(() => document.getElementById('scr-09').style.display = 'none', 500);
+        }
+
+        function showTab(tabId, title, el) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active-tab'));
+            document.getElementById(tabId).classList.add('active-tab');
+            document.getElementById('view-title').innerText = title;
+            document.querySelectorAll('nav button').forEach(b => { b.classList.remove('nav-active'); b.classList.add('text-gray-400'); });
+            el.classList.add('nav-active'); el.classList.remove('text-gray-400');
+            document.getElementById('fab').style.display = (['scr-05','scr-06','scr-08'].includes(tabId)) ? 'none' : 'flex';
+        }
+
+        function openForm(mode, title = '', type = '予定', isFromBBS = false) {
+            fromBBS = isFromBBS;
+            if (fromBBS) bbsScrollPos = document.getElementById('scr-06').scrollTop;
+            
+            document.getElementById('form-title').value = title;
+            setType(type);
+            document.getElementById('form-overlay').classList.add('open');
+        }
+
+        function closeForm() {
+            document.getElementById('form-overlay').classList.remove('open');
+            if (fromBBS) {
+                // FR-05-04: 掲示板からの復帰。履歴バックを使用せずスクロール位置を復元
+                showTab('scr-06', '家族掲示板', document.querySelector('nav button:last-child'));
+                document.getElementById('scr-06').scrollTop = bbsScrollPos;
+                fromBBS = false;
+            }
+        }
+
+        function setType(type) {
+            const timeFields = document.getElementById('time-fields');
+            ['type-event', 'type-todo', 'type-shop'].forEach(id => {
+                document.getElementById(id).className = "flex-1 py-2 text-xs font-bold text-gray-400";
+            });
+            const activeId = type === '予定' ? 'type-event' : (type === 'Todo' ? 'type-todo' : 'type-shop');
+            document.getElementById(activeId).className = "flex-1 py-2 text-xs font-bold rounded-xl bg-white shadow-sm text-blue-600";
+            
+            // SCR-03: 予定以外は時間をアニメーションなしで即座に隠す
+            timeFields.style.display = (type === '予定') ? 'block' : 'none';
+        }
+
+        function saveEvent() {
+            alert("REQ-06: APIリクエストを送信しました (silent: false)");
+            closeForm();
+        }
+
+        function silentUpdate(el) {
+            // REQ-06-SILENT: 完了チェックは通知なし
+            if(el.checked) console.log("PATCH /api/v1/events - silent: true");
+        }
+
+        function copyCode() { alert("コードをコピーしました"); }
+        function shareCode() { alert("Web Share API を起動します..."); }
+        function generateNewCode() { 
+            document.getElementById('invite-code').innerText = "FH-" + Math.floor(1000+Math.random()*9000);
+            alert("FR-02-05: 新しい招待コードを発行しました");
+        }
+
+        function confirmDelete() {
+            if(prompt("確認のため『削除』と入力してください") === '削除') alert("FR-01-05: 家族データを全消去しました");
+        }
+    </script>
+</body>
+</html>
